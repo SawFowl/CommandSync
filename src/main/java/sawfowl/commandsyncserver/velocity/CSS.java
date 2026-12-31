@@ -25,6 +25,7 @@ import com.google.inject.Inject;
 import com.velocitypowered.api.command.CommandMeta;
 import com.velocitypowered.api.event.Subscribe;
 import com.velocitypowered.api.event.proxy.ProxyInitializeEvent;
+import com.velocitypowered.api.event.proxy.ProxyShutdownEvent;
 import com.velocitypowered.api.plugin.Plugin;
 import com.velocitypowered.api.plugin.annotation.DataDirectory;
 import com.velocitypowered.api.proxy.ProxyServer;
@@ -53,6 +54,8 @@ public class CSS {
 	private boolean remove;
 	private Logger logger;
 	private File fileDirectory;
+	private ClientListener clientListener;
+	private boolean stopping;
 
 	public Locale getLocale() {
 		return loc;
@@ -87,7 +90,8 @@ public class CSS {
 		try {
 			server = new ServerSocket(Integer.parseInt(data[1]), 50, InetAddress.getByName(data[0]));
 			logger.info(loc.getString("OpenOn", true, data[0], data[1]));
-			new ClientListener(this, Integer.parseInt(data[2]), data[3]).start();
+			clientListener = new ClientListener(this, Integer.parseInt(data[2]), data[3]);
+			clientListener.start();
 		} catch(Exception e) {
 			e.printStackTrace();
 		}
@@ -140,9 +144,15 @@ public class CSS {
         }
 	}
 
-	public void onDisable() {
+	@Subscribe
+	public void onProxyShutdown(ProxyShutdownEvent event) { onDisable(); }
+
+	public synchronized void onDisable() {
+		if (stopping) return;
+		stopping = true;
+		if (clientListener != null) clientListener.shutdown();
 		saveData();
-		debugger.close();
+		if (debugger != null) debugger.close();
 	}
 	
 	private String[] loadConfig() {
