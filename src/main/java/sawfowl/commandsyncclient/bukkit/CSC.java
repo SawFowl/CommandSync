@@ -7,7 +7,6 @@ import java.io.FileReader;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.io.PrintStream;
-import java.net.InetAddress;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -32,7 +31,7 @@ public class CSC extends JavaPlugin {
 			return;
 		}
 		try {
-			client = new ClientThread(this, InetAddress.getByName(data[0]), Integer.parseInt(data[1]), Integer.parseInt(data[2]), data[3], data[4]);
+			client = new ClientThread(this, data[0], Integer.parseInt(data[1]), Integer.parseInt(data[2]), data[3], data[4]);
 			client.start();
 		} catch(Exception e) {
 			e.printStackTrace();
@@ -47,8 +46,12 @@ public class CSC extends JavaPlugin {
 	}
 	
 	public void onDisable() {
+		if (client != null) {
+			client.shutdown();
+			try { client.join(2000); } catch (InterruptedException interrupted) { Thread.currentThread().interrupt(); }
+		}
 		saveData();
-		debugger.close();
+		if (debugger != null) debugger.close();
 		loc = null;
 	}
 	
